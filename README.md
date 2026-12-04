@@ -37,3 +37,19 @@ Recommended and tested on unadvertised (only shown within control panel) [Vultr 
 ## Documentation
 
 * Additional documentation in the [docs folder](docs).
+
+## Trust model
+
+* The `bitcoind` binaries are the official [Bitcoin Core](https://bitcoincore.org) release binaries, downloaded over HTTPS and accepted only if the release `SHA256SUMS` carries valid signatures from at least **3 of 10 pinned release builders** (keys vendored in [`builder-keys/`](builder-keys), pinned by fingerprint — no keyserver involved). See [builder-keys/README.md](builder-keys/README.md).
+* The base image is digest-pinned (`debian:stable-slim`, kept current by Renovate) and the release fails CI if Trivy finds any fixable HIGH/CRITICAL vulnerability in it.
+* Images published to GHCR are signed at publish time with keyless Sigstore signatures (Fulcio certificate + Rekor log entry, issued via GitHub Actions OIDC).
+
+### Verifying the image
+
+With [cosign](https://github.com/sigstore/cosign) installed:
+
+    cosign verify ghcr.io/sethforprivacy/bitcoind:latest \
+      --certificate-identity 'https://github.com/sethforprivacy/docker-bitcoind/.github/workflows/update-image-on-push.yml@refs/heads/master' \
+      --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+The identity is pinned to this repository's publish workflow on `master`, so only images published from reviewed, merged code verify. All tags of a release (`latest`, the Bitcoin version, and the git SHA) point at the same signed digest, and the signature is recursive: it covers the multi-arch index and each architecture's image manifest.

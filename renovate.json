@@ -35,7 +35,7 @@
       "extractVersion": "^v(?<version>.+)$"
     },
     {
-      "description": "Batch and auto-merge low-risk GitHub Actions and Docker updates once checks pass",
+      "description": "Batch and auto-merge low-risk GitHub Actions and Docker updates once checks pass. minimumReleaseAge gives newly published actions/base images a cooling-off period before an automerge: the merge job holds id-token:write and can sign images, so a compromised upstream action or a poisoned base-image push should not reach latest within hours of publication.",
       "matchManagers": [
         "github-actions",
         "dockerfile"
@@ -47,6 +47,7 @@
         "minor",
         "pin"
       ],
+      "minimumReleaseAge": "3 days",
       "groupName": "low-risk dependency updates",
       "automerge": true
     }
