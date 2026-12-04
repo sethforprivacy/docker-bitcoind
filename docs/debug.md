@@ -1,23 +1,32 @@
 # Debugging
 
-## Things to Check
+## Things to check
 
-* RAM utilization -- bitcoind is very hungry and typically needs in excess of 1GB.  A swap file might be necessary.
-* Disk utilization -- The bitcoin blockchain will continue growing and growing and growing.  Then it will grow some more.  At the time of writing, 40GB+ is necessary.
+* **RAM** — `bitcoind` typically wants at least 2 GB (raise `dbcache` if you have more to spare).
+* **Disk** — the mainnet blockchain grows continuously; plan for roughly 1 TB.
 
-## Viewing bitcoind Logs
+## Logs
 
-    docker logs bitcoind-node
+    docker logs -f bitcoind-node
 
+## Health check
 
-## Running Bash in Docker Container
+The image ships a `HEALTHCHECK` that probes the local RPC with `bitcoin-cli getblockchaininfo`. Check its status with:
 
-*Note:* This container will be run in the same way as the bitcoind node, but will not connect to already running containers or processes.
+    docker inspect --format '{{.State.Health.Status}}' bitcoind-node
 
-    docker run -v bitcoind-data:/bitcoin --rm -it kylemanna/bitcoind bash -l
+## RPC smoke test
 
-You can also attach bash into running container to debug running bitcoind
+    docker exec bitcoind-node bitcoin-cli getblockchaininfo
+
+`bitcoin-cli` reads its credentials from the same generated `bitcoin.conf` the daemon uses.
+
+## Shell access
+
+Run a one-off shell the same way the node runs (it will not share state with a running container):
+
+    docker run -v bitcoind-data:/bitcoin/.bitcoin --rm -it ghcr.io/sethforprivacy/bitcoind bash -l
+
+Or attach to a running container:
 
     docker exec -it bitcoind-node bash -l
-
-

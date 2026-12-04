@@ -1,6 +1,6 @@
 [Unit]
 Description=Bitcoind Docker Container
-Documentation=https://github.com/kylemanna/docker-bitcoind
+Documentation=https://github.com/sethforprivacy/docker-bitcoind
 Requires=docker.service
 After=docker.service
 
@@ -11,7 +11,7 @@ Restart=always
 # Modify IP6_PREFIX to match network config
 Environment="NAME=bitcoind"
 Environment="DATA_VOL=bitcoind-data"
-Environment="IMG=kylemanna/bitcoind:dev"
+Environment="IMG=ghcr.io/sethforprivacy/bitcoind:latest"
 Environment="PORT=8333:8333/tcp"
 
 # To override environment variables, use local configuration directory:
@@ -25,7 +25,7 @@ ExecStartPre=-/usr/bin/docker rm -f $NAME
 ExecStartPre=-/usr/bin/docker pull $IMG
 
 # Main process
-ExecStart=/usr/bin/docker run --rm -v ${DATA_VOL}:/bitcoin --name ${NAME} -p ${PORT} ${IMG} btc_oneshot $ARGS
+ExecStart=/usr/bin/docker run --rm -v ${DATA_VOL}:/bitcoin/.bitcoin --name ${NAME} -p ${PORT} ${IMG} btc_oneshot $ARGS
 
 [Install]
 WantedBy=multi-user.target
