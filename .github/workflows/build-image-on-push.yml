@@ -4,11 +4,13 @@ on:
   push:
     paths:
     - 'Dockerfile'
+    - 'builder-keys/**'
     branches-ignore:
     - master
   pull_request:
     paths:
     - 'Dockerfile'
+    - 'builder-keys/**'
     - '.github/**'
   workflow_dispatch:
 
