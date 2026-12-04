@@ -6,6 +6,7 @@ on:
     - master
     paths:
     - 'Dockerfile'
+    - 'builder-keys/**'
   workflow_dispatch:
 
 # Least-privilege default; jobs that push opt into packages: write below
