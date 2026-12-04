@@ -1,10 +1,13 @@
-# Use a pinned Ubuntu LTS image as build stage (kept current by Renovate)
-FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS builder
+# Use a pinned Debian release image as build stage (kept current by Renovate).
+# The codename is pinned rather than tracking debian:stable-slim so that the
+# next Debian major release arrives as an explicit, human-reviewed PR instead
+# of an automerged digest update.
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS builder
 
-# Upgrade all packages and install dependencies
-RUN apt-get update \
-    && apt-get upgrade -y
-RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+# Install the download/verification tooling. This stage is ephemeral, so no
+# package upgrades: the base digest is pinned and kept current by Renovate.
+RUN DEBIAN_FRONTEND=noninteractive apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         ca-certificates \
         wget \
         gnupg \
@@ -82,31 +85,36 @@ RUN case ${TARGETARCH:-amd64} in \
     && /opt/bitcoin/libexec/test_bitcoin --show_progress \
     && rm -v /opt/bitcoin/libexec/test_bitcoin /opt/bitcoin/bin/bitcoin-qt
 
-# Use a pinned Ubuntu LTS image as base for main image (kept current by Renovate)
-FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS final
+# Use the same pinned Debian release image as base for the main image (kept
+# current by Renovate; codename pinned, see builder stage). No packages are
+# installed: gosu is replaced by setpriv, which ships in the Debian base
+# (util-linux).
+# The upgrade layer exists to unblock the Trivy gate when the pinned base
+# digest lags a published Debian security fix (Debian rebuilds its slim
+# images on its own schedule, which can lag by days; measured: the current
+# digest still ships an unfixed libzstd1 HIGH that this layer patches).
+# Note it does not provide timely patching on its own: the publish workflow
+# has no schedule and caches layers, so the layer only re-runs when the
+# Dockerfile or the base digest changes.
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS final
 LABEL author="Kyle Manna <kyle@kylemanna.com>" \
       maintainer="Seth For Privacy <seth@sethforprivacy.com>"
 
 WORKDIR /bitcoin
 
+# Upgrade all packages in the pinned base (a few MB on a fresh digest)
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
 # Set bitcoin user and group with static IDs
 ARG GROUP_ID=1000
 ARG USER_ID=1000
-RUN userdel ubuntu \
-    && groupadd -g ${GROUP_ID} bitcoin \
-    && useradd -u ${USER_ID} -g bitcoin -d /bitcoin bitcoin
+RUN groupadd -g ${GROUP_ID} bitcoin \
+    && useradd -u ${USER_ID} -g bitcoin -d /bitcoin -s /usr/sbin/nologin bitcoin
 
 # Copy over bitcoind binaries
 COPY --chown=bitcoin:bitcoin --from=builder /opt/bitcoin/bin/ /usr/local/bin/
-
-# Upgrade all packages and install dependencies
-RUN apt-get update \
-    && apt-get upgrade -y
-# The rockcraft-built ubuntu:26.04 base ships Canonical's pebble service
-# manager outside of dpkg, so apt can never patch it; nothing here uses it,
-# so drop it rather than carry its Go stdlib CVEs past the Trivy gate
-RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gosu \
-    && apt clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /usr/bin/pebble /var/lib/pebble
 
 # Copy scripts to Docker image
 COPY ./bin ./docker-entrypoint.sh /usr/local/bin/

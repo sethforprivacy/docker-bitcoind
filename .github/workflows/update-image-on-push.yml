@@ -156,6 +156,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
     steps:
       - name: Download digests
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -198,6 +199,26 @@ jobs:
         run: |
           docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
             $(printf '${{ env.GHCR_REPO }}@sha256:%s ' *)
+
+      # Resolve the merged index to its digest once, so the signature is
+      # bound to content rather than to a movable tag.
+      - name: Resolve the published digest
+        run: |
+          echo "INDEX_DIGEST=$(docker buildx imagetools inspect \
+            --format '{{json .Manifest.Digest}}' \
+            "${{ env.GHCR_REPO }}:${{ steps.meta.outputs.version }}" \
+            | tr -d '"')" >> "$GITHUB_ENV"
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+
+      # Keyless signature over the final multi-arch manifest digest
+      # (Fulcio/Rekor OIDC). --recursive signs the index and every per-arch
+      # manifest it references, so each architecture's image verifies on its
+      # own. All tags created above point at this digest, so the signature
+      # verifies for any of them.
+      - name: Sign the published image
+        run: cosign sign --yes --recursive "${{ env.GHCR_REPO }}@${{ env.INDEX_DIGEST }}"
 
       - name: Inspect image
         run: |
