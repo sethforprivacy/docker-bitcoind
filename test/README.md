@@ -5,7 +5,7 @@ Philosophy is to not re-invent the wheel while allowing users to quickly test re
 Example invocation from top-level of repository:
 
     docker build -t bitcoind .
-    tests/run.sh bitcoind
+    test/run.sh bitcoind
 
 More details: https://github.com/docker-library/official-images/tree/master/test
 

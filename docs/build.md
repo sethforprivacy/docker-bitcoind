@@ -1,16 +1,27 @@
 Building
 ========
 
-The image can be built from source by running:
+Build the image locally:
 
-        docker build .
+        docker build -t bitcoind .
 
-A recommended security practice is to add an additional unprivileged user to run the daemon as on the host. For example, as a privileged user, run this on the host:
+The build downloads the official Bitcoin Core release binaries for the target architecture and verifies them before use: the release `SHA256SUMS` must carry valid signatures from at least `MIN_SIGNATURES` (default 3) of the builder keys vendored in [`builder-keys/`](../builder-keys), and the tarball hashes must match. See the [trust model](../README.md#trust-model) in the README.
 
-        useradd bitcoind
+To build for a different platform (e.g. arm64 on an amd64 host):
 
-To build an image which uses this unprivileged user's id and group id, run:
+        docker buildx build --platform linux/arm64 -t bitcoind .
 
-        docker build --build-arg USER_ID=$( id -u bitcoind ) --build-arg GROUP_ID=$( id -g bitcoind ) .
+## Custom uid/gid
 
-Now, when the container is run with the default options, the bitcoind process will only have the privileges of the bitcoind user on the host machine. This is especially important for a process such as bitcoind which runs as a network service exposed to the internet.
+By default the image runs `bitcoind` as a `bitcoin` user with uid/gid 1000. To bake in a different id — useful when a bind-mounted data directory is owned by another user — pass build args:
+
+        docker build --build-arg USER_ID=$(id -u) --build-arg GROUP_ID=$(id -g) -t bitcoind .
+
+Alternatively, keep the stock image and override at runtime with `docker run --user <uid>:<gid>`. Note that with `--user` the entrypoint cannot normalize ownership of the data directory, so it must already be writable by that user (use a real named volume or a bind mount with correct ownership).
+
+## Auditing the signature threshold
+
+`MIN_SIGNATURES` is a build arg, so you can raise it to audit how many of the pinned builders actually signed the current release before trusting it:
+
+        docker build --build-arg MIN_SIGNATURES=100 .
+        # fails with: "SHA256SUMS carries N valid signatures from pinned builders (need 100)"
