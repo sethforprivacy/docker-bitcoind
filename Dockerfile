@@ -2,7 +2,7 @@
 # The codename is pinned rather than tracking debian:stable-slim so that the
 # next Debian major release arrives as an explicit, human-reviewed PR instead
 # of an automerged digest update.
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS builder
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS builder
 
 # Install the download/verification tooling. This stage is ephemeral, so no
 # package upgrades: the base digest is pinned and kept current by Renovate.
@@ -96,7 +96,7 @@ RUN case ${TARGETARCH:-amd64} in \
 # Note it does not provide timely patching on its own: the publish workflow
 # has no schedule and caches layers, so the layer only re-runs when the
 # Dockerfile or the base digest changes.
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS final
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS final
 LABEL author="Kyle Manna <kyle@kylemanna.com>" \
       maintainer="Seth For Privacy <seth@sethforprivacy.com>"
 
