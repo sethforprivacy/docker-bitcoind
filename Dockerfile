@@ -17,7 +17,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update \
 ARG TARGETARCH
 ARG ARCH
 # renovate: datasource=github-releases depName=bitcoin/bitcoin versioning=loose extractVersion=^v(?<version>.+)$
-ARG VERSION=32.1
+ARG VERSION=32.2
 # Primary key fingerprints of the Bitcoin Core release builders whose
 # signatures on the release SHA256SUMS are accepted. The corresponding public
 # keys are vendored under builder-keys/ (see builder-keys/README.md) and are
